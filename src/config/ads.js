@@ -16,9 +16,9 @@ export const ADS_CONFIG = {
   enabled: false,
   showPlaceholderSlots: true,
 
-  // Android AdMob (enabled inside native APK automatically!)
+  // Android AdMob (LIVE earning ads enabled for Play Store / Indus Appstore!):
   admobEnabled: true,
-  useTestAds: true, // Switch to false ONLY when pasting your real approved AdMob IDs
+  useTestAds: false, // IMPORTANT: Never click your own live ads!
 
   webAdSense: {
     clientId: 'ca-pub-XXXXXXXXXXXXXXXX',
