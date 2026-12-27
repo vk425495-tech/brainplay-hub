@@ -1,0 +1,18 @@
+{
+  "appId": "com.brainplayhub.games",
+  "appName": "BrainPlay Hub",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "brainplayhub.cloud.run",
+      "brainplay-hub-352953030059.asia-southeast1.run.app"
+    ]
+  },
+  "plugins": {
+    "AdMob": {
+      "initializeForTesting": true
+    }
+  }
+}

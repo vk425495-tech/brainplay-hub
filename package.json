@@ -1,0 +1,31 @@
+{
+  "name": "brainplay-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.js",
+    "check": "node --check server.js",
+    "cap:sync": "vite build && npx cap sync android",
+    "apk:debug": "vite build && npx cap sync android && ./android/gradlew -p android assembleDebug",
+    "aab:release": "vite build && npx cap sync android && ./android/gradlew -p android bundleRelease"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.1.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@capacitor-community/admob": "7",
+    "@capacitor/android": "7",
+    "@capacitor/cli": "7",
+    "@capacitor/core": "7",
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.475.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.1.0"
+  }
+}

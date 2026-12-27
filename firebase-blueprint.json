@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Multiplayer Game Room",
+      "description": "Server-managed online room metadata persisted by server.js via firebase-admin.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "6-character uppercase room code",
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{4,6}$"
+        },
+        "game": {
+          "type": "string",
+          "description": "Game identifier (ludo, chess, parchi16, parchi4)",
+          "maxLength": 16
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Session host identifier",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "description": "waiting or playing",
+          "maxLength": 16
+        },
+        "playerCount": {
+          "type": "integer",
+          "description": "Number of seated players (1-4)"
+        },
+        "playerNames": {
+          "type": "array",
+          "description": "List of player display names",
+          "items": { "type": "string" }
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update",
+          "maxLength": 40
+        }
+      },
+      "required": ["code", "game", "hostId", "status", "playerCount", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Server-managed score entry persisted by server.js via firebase-admin.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Kid display name",
+          "maxLength": 24
+        },
+        "game": {
+          "type": "string",
+          "description": "Game identifier",
+          "maxLength": 16
+        },
+        "score": {
+          "type": "number",
+          "description": "Score earned (0 to 100000)"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Emoji avatar",
+          "maxLength": 4
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp",
+          "maxLength": 40
+        }
+      },
+      "required": ["name", "game", "score", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomCode}": {
+      "schema": "Room",
+      "description": "Server-owned multiplayer room metadata (direct client access denied)."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Server-owned game leaderboard entries (direct client access denied)."
+    }
+  }
+}
