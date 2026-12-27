@@ -14,7 +14,7 @@
 export const ADS_CONFIG = {
   // Web AdSense (enable after .in/.com approval)
   enabled: false,
-  showPlaceholderSlots: true,
+  showPlaceholderSlots: false,
 
   // Android AdMob (LIVE earning ads enabled for Play Store / Indus Appstore!):
   admobEnabled: true,

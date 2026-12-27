@@ -405,6 +405,44 @@ app.get('/api/config', (_req, res) => {
   });
 });
 
+// Reliable server-side Hindi MP3 TTS proxy (fixes silent WebView/mobile speechSynthesis in 4 Parchi!)
+const ttsCache = new Map();
+app.get('/api/tts', async (req, res) => {
+  try {
+    const raw = String(req.query?.q || '').trim().slice(0, 120);
+    if (!raw) return res.status(400).json({ error: 'Missing text' });
+    const lang = String(req.query?.lang || 'hi').toLowerCase() === 'en' ? 'en' : 'hi';
+    const key = `${lang}:${raw}`;
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Content-Type', 'audio/mpeg');
+
+    if (ttsCache.has(key)) {
+      return res.send(ttsCache.get(key));
+    }
+
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(lang)}&client=tw-ob&q=${encodeURIComponent(raw)}`;
+    const upstream = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+      },
+    });
+    if (!upstream.ok) {
+      return res.status(502).json({ error: 'TTS upstream error' });
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (ttsCache.size > 60) {
+      const oldestKey = ttsCache.keys().next().value;
+      if (oldestKey) ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(key, buf);
+    return res.send(buf);
+  } catch {
+    return res.status(502).json({ error: 'TTS fetch failed' });
+  }
+});
+
 app.get('/api/rooms/:code', (req, res) => {
   const room = rooms.get(String(req.params.code || '').toUpperCase());
   if (!room) return res.status(404).json({ error: 'Room not found' });

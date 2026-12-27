@@ -3024,5 +3024,335 @@ button:disabled {
   box-shadow: 0 2px 0 #92400E;
 }
 
+/* ============ Simple Ludo King-Style Home Screen ============ */
+.lk-home {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.lk-profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #FFFFFF;
+  border: 2.5px solid #E2DCF8;
+  border-radius: 999px;
+  padding: 6px 10px 6px 6px;
+  box-shadow: 0 6px 18px rgba(30, 27, 75, 0.08);
+}
+
+.lk-avatar-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FDE047, #F59E0B);
+  font-size: 1.5rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 8px rgba(217, 119, 6, 0.35);
+}
+
+.lk-name-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 4px 2px;
+}
+
+.lk-name-input:focus {
+  outline: none;
+}
+
+.lk-free-chip {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1.5px solid #86EFAC;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lk-avatar-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 2px solid #E2DCF8;
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 8px 20px rgba(30, 27, 75, 0.1);
+}
+
+.lk-heading {
+  text-align: center;
+  font-family: 'Fredoka', 'Noto Sans Devanagari', sans-serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.2px;
+  margin-top: 2px;
+}
+
+.lk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.lk-tile {
+  position: relative;
+  border-radius: 26px;
+  padding: 20px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #FFFFFF;
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  text-align: center;
+}
+
+.lk-tile:active {
+  transform: translateY(4px) scale(0.98);
+}
+
+.lk-ludo {
+  background: linear-gradient(155deg, #FF5A7A 0%, #DC2626 100%);
+  box-shadow: 0 7px 0 #991B1B, 0 14px 26px rgba(220, 38, 38, 0.3);
+}
+
+.lk-parchi {
+  background: linear-gradient(155deg, #FBBF24 0%, #D97706 100%);
+  box-shadow: 0 7px 0 #92400E, 0 14px 26px rgba(217, 119, 6, 0.3);
+}
+
+.lk-snl {
+  background: linear-gradient(155deg, #34D399 0%, #059669 100%);
+  box-shadow: 0 7px 0 #065F46, 0 14px 26px rgba(5, 150, 105, 0.3);
+}
+
+.lk-chess {
+  background: linear-gradient(155deg, #8B5CF6 0%, #5B21B6 100%);
+  box-shadow: 0 7px 0 #3B0764, 0 14px 26px rgba(91, 33, 182, 0.3);
+}
+
+.lk-tile-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lk-tile-emoji {
+  font-size: 3.1rem;
+  line-height: 1.05;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.22));
+  margin-top: 6px;
+}
+
+.lk-tile-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.28rem;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.lk-tile-sub {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.lk-tile-play {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFFFFF;
+  color: #1E1B4B;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 5px 16px;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+
+.lk-join-bar {
+  background: #FFFFFF;
+  border: 2.5px solid #CCFBF1;
+  border-radius: 22px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 18px rgba(30, 27, 75, 0.06);
+}
+
+.lk-join-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.88rem;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.lk-join-row {
+  display: flex;
+  gap: 8px;
+}
+
+.lk-join-btn {
+  padding: 10px 22px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.lk-error {
+  color: #DC2626;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+/* Ludo King Style Mode Popup Modal */
+.lk-modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F3FF 100%);
+  border: 4px solid #FFFFFF;
+  border-radius: 30px;
+  padding: 24px 20px 20px;
+  text-align: center;
+  box-shadow: 0 26px 64px rgba(15, 12, 40, 0.42);
+  animation: popIn 0.2s ease;
+}
+
+.lk-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #EDE9FE;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.lk-modal-icon {
+  font-size: 3.4rem;
+  line-height: 1;
+}
+
+.lk-modal-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.55rem;
+  color: var(--ink);
+  margin-top: 6px;
+}
+
+.lk-modal-sub {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 14px;
+}
+
+.lk-count-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.lk-count-pill {
+  background: #EDE9FE;
+  color: var(--ink);
+  border: 2.5px solid #C4B5FD;
+  border-radius: 999px;
+  padding: 7px 20px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.lk-count-pill.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  border-color: var(--primary-dark);
+  box-shadow: 0 4px 0 var(--primary-dark);
+}
+
+.lk-bot-note {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+}
+
+.lk-mode-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.lk-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.lk-action.online {
+  background: linear-gradient(180deg, #8B5CF6, #6D28D9);
+  box-shadow: 0 5px 0 #4C1D95;
+}
+
+.lk-action.bots {
+  background: linear-gradient(180deg, #14B8A6, #0D9488);
+  box-shadow: 0 5px 0 #0F766E;
+}
+
+.lk-action.local {
+  background: linear-gradient(180deg, #FBBF24, #D97706);
+  box-shadow: 0 5px 0 #92400E;
+}
+
+
 
 

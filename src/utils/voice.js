@@ -110,27 +110,21 @@ function pickHindiVoice(gender) {
   return { voice: pool[0] || null, exactGender: false };
 }
 
-export function speakHindi(text, { speakerName = '', gender = null } = {}) {
-  if (isMuted()) return false;
+import { getApiBaseUrl } from '../config/app';
+
+let currentAudio = null;
+
+function fallbackSpeechSynthesis(text, resolvedGender) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-
   try {
-    const resolvedGender = gender || detectGenderFromName(speakerName);
     const { voice, exactGender } = pickHindiVoice(resolvedGender);
-
     const synth = window.speechSynthesis;
-    if (synth.speaking || synth.pending) {
-      synth.cancel();
-    }
-    if (synth.paused) {
-      synth.resume();
-    }
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (synth.paused) synth.resume();
 
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = voice?.lang || 'hi-IN';
     if (voice) utter.voice = voice;
-
-    // Natural calm pacing; gently adjust pitch only if the browser lacked a gender-specific Hindi voice
     utter.rate = resolvedGender === 'female' ? 0.94 : 0.92;
     utter.pitch = exactGender
       ? (resolvedGender === 'female' ? 1.02 : 0.98)
@@ -149,7 +143,47 @@ export function speakHindi(text, { speakerName = '', gender = null } = {}) {
   }
 }
 
+export function speakHindi(text, { speakerName = '', gender = null } = {}) {
+  if (isMuted()) return false;
+  if (typeof window === 'undefined') return false;
+
+  const resolvedGender = gender || detectGenderFromName(speakerName);
+  stopSpeaking();
+
+  // Primary: real cached Hindi MP3 from /api/tts (works 100% on Android APK & mobile browsers!)
+  try {
+    const base = getApiBaseUrl();
+    const url = `${base}/api/tts?lang=hi&q=${encodeURIComponent(text)}`;
+    const audio = new Audio(url);
+    audio.volume = 1;
+    // Slight natural tone difference without distorting clarity
+    audio.playbackRate = resolvedGender === 'female' ? 1.06 : 0.96;
+    if ('preservesPitch' in audio) audio.preservesPitch = false;
+    currentAudio = audio;
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        fallbackSpeechSynthesis(text, resolvedGender);
+      });
+    }
+    audio.onerror = () => {
+      fallbackSpeechSynthesis(text, resolvedGender);
+    };
+    return true;
+  } catch {
+    return fallbackSpeechSynthesis(text, resolvedGender);
+  }
+}
+
 export function stopSpeaking() {
+  if (currentAudio) {
+    try {
+      currentAudio.pause();
+      currentAudio.src = '';
+    } catch {}
+    currentAudio = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch {}
   }
