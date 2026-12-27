@@ -1,4 +1,4 @@
-name: Build Android APK & AAB (BrainPlay Hub)
+name: Build Signed Android APK & AAB (BrainPlay Hub)
 
 on:
   push:
@@ -37,25 +37,84 @@ jobs:
           npm run build
           npx cap sync android
 
+      - name: Prepare Release Keystore (uses GitHub Secret if set, else generates backup keystore)
+        id: keystore
+        env:
+          SECRET_KS: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p keystore-out
+          if [ -n "$SECRET_KS" ] && [ -n "$SECRET_KS_PASS" ]; then
+            echo "Using saved GitHub Secrets keystore."
+            echo "$SECRET_KS" | base64 -d > keystore-out/brainplayhub.jks
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/keystore-out/brainplayhub.jks" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$SECRET_KS_PASS" >> $GITHUB_ENV
+            echo "KEY_ALIAS=${SECRET_KEY_ALIAS:-brainplayhub}" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=${SECRET_KEY_PASS:-$SECRET_KS_PASS}" >> $GITHUB_ENV
+            echo "generated=false" >> $GITHUB_OUTPUT
+          else
+            echo "Generating a fresh brainplayhub.jks keystore..."
+            GEN_PASS=$(openssl rand -base64 16 | tr -d '/+=' | cut -c1-16)
+            keytool -genkey -v \
+              -keystore keystore-out/brainplayhub.jks \
+              -alias brainplayhub \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$GEN_PASS" \
+              -keypass "$GEN_PASS" \
+              -dname "CN=BrainPlay Hub, OU=Games, O=BrainPlay Hub, L=India, ST=India, C=IN"
+            {
+              echo "BrainPlay Hub Release Keystore Backup"
+              echo "====================================="
+              echo "File: brainplayhub.jks"
+              echo "Key Alias: brainplayhub"
+              echo "Keystore Password: $GEN_PASS"
+              echo "Key Password: $GEN_PASS"
+              echo ""
+              echo "IMPORTANT: Keep brainplayhub.jks and this password backed up safely in Google Drive!"
+              echo "For future app updates, add these to GitHub Repo -> Settings -> Secrets -> Actions:"
+              echo "  KEYSTORE_BASE64   (base64 text of brainplayhub.jks)"
+              echo "  KEYSTORE_PASSWORD ($GEN_PASS)"
+              echo "  KEY_ALIAS         (brainplayhub)"
+              echo "  KEY_PASSWORD      ($GEN_PASS)"
+            } > keystore-out/KEYSTORE_INFO.txt
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/keystore-out/brainplayhub.jks" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$GEN_PASS" >> $GITHUB_ENV
+            echo "KEY_ALIAS=brainplayhub" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$GEN_PASS" >> $GITHUB_ENV
+            echo "generated=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
 
-      - name: Build Debug APK (Install & Test on Phone)
-        run: ./android/gradlew -p android assembleDebug --no-daemon
+      - name: Build Signed Release APK (PhonePe Indus Appstore / Direct Install)
+        run: ./android/gradlew -p android assembleRelease --no-daemon
 
-      - name: Build Release AAB (Play Store Bundle)
+      - name: Build Signed Release AAB (Google Play Store)
         run: ./android/gradlew -p android bundleRelease --no-daemon
 
-      - name: Upload Debug APK Artifact
+      - name: Upload Signed Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BrainPlayHub-Debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: BrainPlayHub-Signed-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
 
-      - name: Upload Release AAB Artifact
+      - name: Upload Signed Release AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BrainPlayHub-Release-AAB
+          name: BrainPlayHub-Signed-Release-AAB
           path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: Upload Keystore BACKUP (Download & Save to Google Drive!)
+        if: steps.keystore.outputs.generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrainPlayHub-Keystore-BACKUP
+          path: keystore-out/
           retention-days: 30
