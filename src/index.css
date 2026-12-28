@@ -3469,6 +3469,188 @@ button:disabled {
   }
 }
 
+/* ============ Dedicated Compact Mobile Phone Game Layout ============ */
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 6px 6px 14px;
+  }
+
+  .navbar {
+    padding: 6px 10px;
+    border-radius: 16px;
+    margin-bottom: 6px;
+  }
+
+  .game-screen {
+    gap: 6px;
+  }
+
+  .game-topbar {
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  .turn-banner {
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+
+  .turn-timer-pill {
+    padding: 4px 9px;
+    font-size: 0.76rem;
+  }
+
+  .status-toast {
+    order: 3;
+    width: 100%;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    border-radius: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-topbar .btn-ghost {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  /* Keep board, all seated characters & all corner dice together on ONE phone screen */
+  .board-with-seats {
+    gap: 4px;
+  }
+
+  .board-seat-corners {
+    padding: 12px 2px 0;
+    min-height: 54px;
+    gap: 4px;
+  }
+
+  .board-seat-corners.bottom {
+    padding: 6px 2px 2px;
+  }
+
+  .ludo-board-wrap,
+  .snl-board-wrap {
+    padding: 4px;
+    border-width: 3px;
+    border-radius: 14px;
+    max-width: min(100%, 420px, 50dvh);
+  }
+
+  .chess-board {
+    border-width: 3px;
+    border-radius: 12px;
+    max-width: min(100%, 400px, 48dvh);
+  }
+
+  .chess-seat-bar {
+    padding: 14px 8px 4px;
+    border-radius: 12px;
+  }
+
+  .chess-seat-bar.bottom {
+    padding: 14px 8px 5px;
+  }
+
+  .seated-bench-row {
+    padding: 18px 4px 4px;
+    border-radius: 13px;
+    gap: 2px;
+  }
+
+  .p2d-size-sm .p2d-svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .p2d-name.compact {
+    font-size: 0.58rem;
+    padding: 1px 5px;
+    max-width: 68px;
+  }
+
+  .p2d-sublabel {
+    font-size: 0.56rem;
+    padding: 0 5px;
+  }
+
+  .real-dice {
+    width: 62px;
+    height: 62px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .real-dice .pip {
+    width: 10px;
+    height: 10px;
+  }
+
+  .real-dice .pip.pip-red {
+    width: 13px;
+    height: 13px;
+  }
+
+  .real-dice-sm {
+    width: 40px;
+    height: 40px;
+    padding: 5px;
+    border-radius: 10px;
+  }
+
+  .real-dice-sm .pip {
+    width: 6px;
+    height: 6px;
+  }
+
+  .real-dice-sm .pip.pip-red {
+    width: 8px;
+    height: 8px;
+  }
+
+  .seat-dice-box {
+    padding: 3px;
+    border-radius: 12px;
+    gap: 2px;
+  }
+
+  .seat-dice-label {
+    font-size: 0.6rem;
+    padding: 1px 5px;
+  }
+
+  .dice-panel {
+    padding: 10px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+
+  .ludo-layout,
+  .chess-layout {
+    gap: 8px;
+  }
+
+  .snl-start-tray {
+    padding: 5px 8px;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .chess-step-bar {
+    padding: 4px 6px;
+    gap: 6px;
+  }
+
+  .step-nav-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+}
+
+
 
 
 
