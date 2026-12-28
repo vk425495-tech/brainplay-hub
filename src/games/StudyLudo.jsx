@@ -53,6 +53,8 @@ export function createInitialLudoState(players) {
   return {
     turn: 0,
     dice: null,
+    lastDiceBySeat: players.map(() => null),
+    lastRoll: null, // { seat, value, id }
     phase: 'roll', // 'roll' | 'move' | 'finished'
     tokens: players.map(() => [-1, -1, -1, -1]), // -1 yard, 0..50 main, 51..55 home lane, 56 finished
     scores: players.map(() => 0),
@@ -97,10 +99,12 @@ export default function StudyLudo({
   const [displayDice, setDisplayDice] = useState(1);
   const [animOverride, setAnimOverride] = useState(null); // { seat, ti, step }
   const [timeLeft, setTimeLeft] = useState(LUDO_TURN_SEC);
+  const [remoteRollSeat, setRemoteRollSeat] = useState(null); // highlights peer's corner dice on online roll
   const botTimer = useRef(null);
   const autoMoveTimer = useRef(null);
   const spinInterval = useRef(null);
   const animTimerRef = useRef(null);
+  const remoteRollTimerRef = useRef(null);
   const isAnimatingRef = useRef(false);
   const justUndidRef = useRef(false);
   const stateRef = useRef(state);
@@ -155,6 +159,18 @@ export default function StudyLudo({
     if ((remoteState.seq || 0) <= (prev?.seq || 0)) return;
     if (remoteState.dice) setDisplayDice(remoteState.dice);
 
+    // Show peer's dice roll flash + sound immediately so everyone sees the exact number rolled!
+    const prevRollId = prev?.lastRoll?.id || 0;
+    const nextRoll = remoteState?.lastRoll;
+    if (nextRoll && nextRoll.id && nextRoll.id !== prevRollId && players[nextRoll.seat]?.id !== youId) {
+      setRemoteRollSeat(nextRoll.seat);
+      sfx.dice();
+      if (remoteRollTimerRef.current) clearTimeout(remoteRollTimerRef.current);
+      remoteRollTimerRef.current = setTimeout(() => {
+        setRemoteRollSeat(null);
+      }, 650);
+    }
+
     // Detect if a single token moved forward so online peers see the exact same hop animation!
     let moved = null;
     if (prev?.tokens && remoteState?.tokens) {
@@ -187,6 +203,7 @@ export default function StudyLudo({
       if (botTimer.current) clearTimeout(botTimer.current);
       if (autoMoveTimer.current) clearTimeout(autoMoveTimer.current);
       if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (remoteRollTimerRef.current) clearTimeout(remoteRollTimerRef.current);
     };
   }, []);
 
@@ -326,13 +343,19 @@ export default function StudyLudo({
       setRolling(false);
 
       const snap = stateRef.current;
+      const lastDiceBySeat = Array.isArray(snap.lastDiceBySeat)
+        ? [...snap.lastDiceBySeat]
+        : players.map(() => null);
+      lastDiceBySeat[snap.turn] = value;
+      const lastRoll = { seat: snap.turn, value, id: Date.now() };
+
       const movable = snap.tokens[snap.turn]
         .map((step, i) => (canMoveToken(step, value) ? i : -1))
         .filter((i) => i !== -1);
 
       if (movable.length === 0) {
         const next = advanceTurn(
-          { ...snap, dice: value },
+          { ...snap, dice: value, lastDiceBySeat, lastRoll },
           value === 6 && snap.sixStreak < 2,
           `${players[snap.turn].name} ne ${value} roll kiya — koi goti move nahi ho sakti.`
         );
@@ -346,6 +369,8 @@ export default function StudyLudo({
       commitState({
         ...snap,
         dice: value,
+        lastDiceBySeat,
+        lastRoll,
         phase: 'move',
         sixStreak: value === 6 ? snap.sixStreak + 1 : 0,
         message: willAutoMove
@@ -708,7 +733,17 @@ export default function StudyLudo({
     const p = players[pIdx];
     const isOut = Boolean(state.eliminated?.[pIdx]);
     const isTurn = !isOut && state.turn === pIdx && state.phase !== 'finished';
+    const isLeftSide = vCorner === 0 || vCorner === 3;
     const homeCnt = state.tokens[pIdx].filter((s) => s === 56).length;
+
+    const mySeatRolling = rolling && state.turn === pIdx;
+    const peerRollFlash = remoteRollSeat === pIdx;
+    const seatLastDice = state.lastDiceBySeat?.[pIdx] ?? null;
+    const seatDiceVal = mySeatRolling
+      ? displayDice
+      : (isTurn && state.dice ? state.dice : (seatLastDice || 1));
+    const canTapThisDice = isTurn && isMyTurn && state.phase === 'roll' && !rolling && !animOverride;
+
     let speech = null;
     let mood = null;
     if (isOut) {
@@ -720,12 +755,14 @@ export default function StudyLudo({
     } else if (isTurn && state.dice === 6 && state.phase === 'move') {
       speech = 'छक्का! 🔥';
       mood = 'happy';
-    } else if (isTurn && state.phase === 'roll') {
-      speech = 'मेरी बारी!';
+    } else if (peerRollFlash && seatLastDice) {
+      speech = `आया: ${seatLastDice}!`;
+    } else if (isTurn && state.phase === 'roll' && !mySeatRolling) {
+      speech = canTapThisDice ? 'टैप करें!' : 'मेरी बारी!';
     }
-    return (
+
+    const avatarEl = (
       <ParchiCharacter
-        key={p.id}
         seatIdx={pIdx}
         name={pIdx === myPlayerIdx && mode === 'online' ? `${p.name} (Aap)` : p.name}
         isBot={p.isBot}
@@ -737,6 +774,49 @@ export default function StudyLudo({
         size="sm"
         compactName
       />
+    );
+
+    const diceBoxEl = (
+      <div
+        className={`seat-dice-box ${isTurn ? 'active' : ''} ${canTapThisDice ? 'tap-ready' : ''} ${peerRollFlash ? 'just-rolled' : ''}`}
+        style={{ '--seat-accent': SEAT_COLORS[bSeat] }}
+      >
+        <DiceCube
+          size="sm"
+          value={seatDiceVal}
+          rolling={mySeatRolling || peerRollFlash}
+          disabled={!canTapThisDice}
+          onClick={handleRoll}
+        />
+        <div className="seat-dice-label">
+          {mySeatRolling
+            ? '…'
+            : canTapThisDice
+              ? 'TAP'
+              : seatLastDice
+                ? `${seatLastDice}`
+                : '—'}
+        </div>
+      </div>
+    );
+
+    return (
+      <div
+        key={p.id}
+        className={`corner-seat-wrap ${isLeftSide ? 'left' : 'right'}`}
+      >
+        {isLeftSide ? (
+          <>
+            {avatarEl}
+            {diceBoxEl}
+          </>
+        ) : (
+          <>
+            {diceBoxEl}
+            {avatarEl}
+          </>
+        )}
+      </div>
     );
   };
 
@@ -751,8 +831,6 @@ export default function StudyLudo({
         : `${state.tokens[idx].filter((s) => s === 56).length}/4 home • ${state.scores[idx]} pts`,
     }))
     .sort((a, b) => (a.isOut === b.isOut ? b.homeCount - a.homeCount || b.score - a.score : a.isOut ? 1 : -1));
-
-  const shownDice = rolling ? displayDice : (state.dice || displayDice || 1);
 
   return (
     <div className="game-screen">
@@ -802,21 +880,8 @@ export default function StudyLudo({
         </div>
 
         <div className="dice-panel">
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '0.82rem', fontWeight: 900, color: 'var(--ink-soft)', marginBottom: 10 }}>
-              {rolling ? 'Dice ghum rahi hai…' : isMyTurn && state.phase === 'roll' ? 'Tap Dice to Roll!' : `${currentPlayer?.name} Turn`}
-            </div>
-
-            <DiceCube
-              value={shownDice}
-              rolling={rolling}
-              disabled={!isMyTurn || state.phase !== 'roll' || rolling}
-              onClick={handleRoll}
-            />
-
-            <div style={{ fontSize: '0.9rem', fontWeight: 900, marginTop: 10, color: 'var(--ink)' }}>
-              {rolling ? 'Rolling…' : state.dice ? `Aaya: ${state.dice}` : 'Ready!'}
-            </div>
+          <div style={{ textAlign: 'center', fontSize: '0.84rem', fontWeight: 900, color: 'var(--ink-soft)' }}>
+            🎲 Har player ki apni dice uske seat par hai!
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 8 }}>

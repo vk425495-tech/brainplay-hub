@@ -3353,6 +3353,123 @@ button:disabled {
   box-shadow: 0 5px 0 #92400E;
 }
 
+/* ============ Ludo King Per-Seat Dice Boxes ============ */
+.real-dice-sm {
+  width: 48px;
+  height: 48px;
+  padding: 7px;
+  border-radius: 12px;
+  border-width: 1.5px;
+  box-shadow:
+    0 4px 0 #C4BCAE,
+    0 7px 14px rgba(30, 27, 75, 0.2),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  gap: 1.5px;
+}
+
+.real-dice-sm .pip {
+  width: 7.5px;
+  height: 7.5px;
+}
+
+.real-dice-sm .pip.pip-red {
+  width: 10px;
+  height: 10px;
+}
+
+.corner-seat-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seat-dice-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 2.5px solid #DED8F0;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 4px 10px rgba(30, 27, 75, 0.1);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.seat-dice-box.active {
+  background: #FFFDF2;
+  border-color: var(--seat-accent, #6C3BFF);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 8px 16px rgba(30, 27, 75, 0.18);
+}
+
+.seat-dice-box.tap-ready {
+  animation: seatDicePulse 0.9s ease-in-out infinite;
+}
+
+.seat-dice-box.just-rolled {
+  animation: seatDicePop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: #10B981;
+}
+
+@keyframes seatDicePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes seatDicePop {
+  0% { transform: scale(0.85); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.seat-dice-label {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: #F1EDFF;
+  border-radius: 999px;
+  padding: 2px 7px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.seat-dice-box.tap-ready .seat-dice-label {
+  background: var(--seat-accent, #6C3BFF);
+  color: #FFFFFF;
+}
+
+@media (max-width: 480px) {
+  .corner-seat-wrap {
+    gap: 5px;
+  }
+
+  .real-dice-sm {
+    width: 42px;
+    height: 42px;
+    padding: 6px;
+    border-radius: 10px;
+  }
+
+  .real-dice-sm .pip {
+    width: 6.5px;
+    height: 6.5px;
+  }
+
+  .real-dice-sm .pip.pip-red {
+    width: 8.5px;
+    height: 8.5px;
+  }
+
+  .seat-dice-box {
+    padding: 4px;
+    border-radius: 13px;
+  }
+}
+
+
 
 
 
