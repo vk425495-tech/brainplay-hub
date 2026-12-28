@@ -113,9 +113,36 @@ function pickHindiVoice(gender) {
 import { getApiBaseUrl } from '../config/app';
 
 let currentAudio = null;
+let speechId = 0;
+let speechTimer = null;
+let activeText = '';
+let activeStartedAt = 0;
 
-function fallbackSpeechSynthesis(text, resolvedGender) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+function clearSpeechTimer() {
+  if (speechTimer) {
+    clearTimeout(speechTimer);
+    speechTimer = null;
+  }
+}
+
+export function isSpeaking() {
+  if (currentAudio && !currentAudio.paused && !currentAudio.ended) return true;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      return Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function fallbackSpeechSynthesis(text, resolvedGender, myId, onDone) {
+  if (myId !== speechId) return false;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onDone?.();
+    return false;
+  }
   try {
     const { voice, exactGender } = pickHindiVoice(resolvedGender);
     const synth = window.speechSynthesis;
@@ -131,60 +158,115 @@ function fallbackSpeechSynthesis(text, resolvedGender) {
       : (resolvedGender === 'female' ? 1.16 : 0.86);
     utter.volume = 1;
 
-    setTimeout(() => {
+    utter.onend = () => {
+      if (myId !== speechId) return;
+      activeText = '';
+      onDone?.();
+    };
+    utter.onerror = () => {
+      if (myId !== speechId) return;
+      activeText = '';
+      onDone?.();
+    };
+
+    clearSpeechTimer();
+    speechTimer = setTimeout(() => {
+      speechTimer = null;
+      if (myId !== speechId) return;
       try {
         synth.resume();
         synth.speak(utter);
-      } catch {}
+      } catch {
+        onDone?.();
+      }
     }, 60);
     return true;
   } catch {
+    onDone?.();
     return false;
   }
 }
 
-export function speakHindi(text, { speakerName = '', gender = null } = {}) {
-  if (isMuted()) return false;
-  if (typeof window === 'undefined') return false;
+export function speakHindi(text, { speakerName = '', gender = null, onDone = null } = {}) {
+  const cleanText = String(text || '').trim();
+  if (!cleanText || isMuted() || typeof window === 'undefined') {
+    onDone?.();
+    return false;
+  }
+
+  // Deduplicate rapid double-fires of the exact same phrase (e.g., online sync + local state)
+  const now = Date.now();
+  if (cleanText === activeText && now - activeStartedAt < 800 && isSpeaking()) {
+    return true;
+  }
 
   const resolvedGender = gender || detectGenderFromName(speakerName);
   stopSpeaking();
+  const myId = speechId;
+  activeText = cleanText;
+  activeStartedAt = now;
 
   // Primary: real cached Hindi MP3 from /api/tts (works 100% on Android APK & mobile browsers!)
   try {
     const base = getApiBaseUrl();
-    const url = `${base}/api/tts?lang=hi&q=${encodeURIComponent(text)}`;
+    const url = `${base}/api/tts?lang=hi&q=${encodeURIComponent(cleanText)}`;
     const audio = new Audio(url);
     audio.volume = 1;
     // Slight natural tone difference without distorting clarity
-    audio.playbackRate = resolvedGender === 'female' ? 1.06 : 0.96;
+    audio.playbackRate = resolvedGender === 'female' ? 1.04 : 0.95;
     if ('preservesPitch' in audio) audio.preservesPitch = false;
     currentAudio = audio;
 
+    let fallbackStarted = false;
+    const tryFallback = () => {
+      if (myId !== speechId || fallbackStarted) return;
+      fallbackStarted = true;
+      audio.onerror = null;
+      audio.onended = null;
+      if (currentAudio === audio) currentAudio = null;
+      fallbackSpeechSynthesis(cleanText, resolvedGender, myId, onDone);
+    };
+
+    audio.onended = () => {
+      if (myId !== speechId) return;
+      audio.onerror = null;
+      audio.onended = null;
+      if (currentAudio === audio) currentAudio = null;
+      activeText = '';
+      onDone?.();
+    };
+    audio.onerror = tryFallback;
+
     const p = audio.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        fallbackSpeechSynthesis(text, resolvedGender);
-      });
+      p.catch(tryFallback);
     }
-    audio.onerror = () => {
-      fallbackSpeechSynthesis(text, resolvedGender);
-    };
     return true;
   } catch {
-    return fallbackSpeechSynthesis(text, resolvedGender);
+    return fallbackSpeechSynthesis(cleanText, resolvedGender, myId, onDone);
   }
 }
 
 export function stopSpeaking() {
+  speechId += 1;
+  activeText = '';
+  activeStartedAt = 0;
+  clearSpeechTimer();
+
   if (currentAudio) {
-    try {
-      currentAudio.pause();
-      currentAudio.src = '';
-    } catch {}
+    const audio = currentAudio;
     currentAudio = null;
+    try {
+      // Detach handlers FIRST so setting src='' does NOT trigger onerror -> fallbackSpeechSynthesis!
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load?.();
+    } catch {}
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch {}
   }
 }
+

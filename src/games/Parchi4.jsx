@@ -4,7 +4,7 @@ import ParchiCharacter from '../components/ParchiCharacter';
 import WinnerOverlay from '../components/WinnerOverlay';
 import AdSlot from '../components/AdSlot';
 import { sfx } from '../utils/sound';
-import { speakHindi, stopSpeaking, detectGenderFromName } from '../utils/voice';
+import { speakHindi, stopSpeaking, isSpeaking, detectGenderFromName } from '../utils/voice';
 import { launchConfetti } from '../utils/confetti';
 
 const ROLES = [
@@ -63,6 +63,7 @@ export default function Parchi4({
 
   const stateRef = useRef(state);
   const lastSpokenRoundRef = useRef({ guess: 0, result: 0 });
+  const guessSpeechDoneRef = useRef(0);
   const tableGridRef = useRef(null);
   const seatRefs = useRef([]);
   const [handLine, setHandLine] = useState(null);
@@ -161,9 +162,16 @@ export default function Parchi4({
   useEffect(() => {
     if (state.phase === 'guess' && lastSpokenRoundRef.current.guess !== state.round) {
       lastSpokenRoundRef.current.guess = state.round;
+      const roundNum = state.round;
       const t = setTimeout(() => {
-        speakHindi('मेरा मंत्री कौन?', { speakerName: rajaPlayer?.name || '', gender: rajaGender });
-      }, 280);
+        speakHindi('मेरा मंत्री कौन?', {
+          speakerName: rajaPlayer?.name || '',
+          gender: rajaGender,
+          onDone: () => {
+            guessSpeechDoneRef.current = roundNum;
+          },
+        });
+      }, 350);
       return () => clearTimeout(t);
     }
   }, [state.phase, state.round, rajaPlayer?.name, rajaGender]);
@@ -178,7 +186,7 @@ export default function Parchi4({
         : 'यही चोर है? नहीं, यह तो सिपाही निकला! चोर बच गया!';
       const t = setTimeout(() => {
         speakHindi(phrase, { speakerName: speaker?.name || '' });
-      }, 300);
+      }, 450);
       return () => clearTimeout(t);
     }
   }, [state.phase, state.round, state.caught]);
@@ -321,19 +329,47 @@ export default function Parchi4({
     return () => clearTimeout(t);
   }, [localPeekSeat, mode]);
 
-  // Bot Mantri guesses Chor (FIX: depends on state.round AND state.tossId so Round 8 never stalls!)
+  // Bot Mantri guesses Chor (FIX: waits for Raja's voice to finish + natural pause so voices never merge!)
   useEffect(() => {
     if (state.phase !== 'guess') return;
     if (!safePlayers[mantriSeat]?.isBot) return;
     if (mode === 'online' && safePlayers[0]?.id !== youId) return;
 
-    const t = setTimeout(() => {
+    let cancelled = false;
+    let pollTimer = null;
+    const roundNum = state.round;
+    const startedAt = Date.now();
+
+    const makeGuess = () => {
+      if (cancelled) return;
       const suspects = [chorSeat, sipahiSeat].filter((s) => s !== rajaSeat && s !== mantriSeat);
       if (suspects.length === 0) return;
       const pick = suspects[Math.floor(Math.random() * suspects.length)];
       handleGuess(pick);
-    }, 1250);
-    return () => clearTimeout(t);
+    };
+
+    const waitThenGuess = () => {
+      if (cancelled) return;
+      const elapsed = Date.now() - startedAt;
+      const voiceStillPlaying = isSpeaking() && guessSpeechDoneRef.current !== roundNum;
+      // Wait at least 2.8s AND let Raja's phrase finish cleanly (hard cap 6.5s so bots never stall)
+      if (voiceStillPlaying && elapsed < 6500) {
+        pollTimer = setTimeout(waitThenGuess, 250);
+        return;
+      }
+      if (elapsed < 2800) {
+        pollTimer = setTimeout(waitThenGuess, Math.max(200, 2800 - elapsed));
+        return;
+      }
+      // Small breathing gap after Raja's sentence ends
+      pollTimer = setTimeout(makeGuess, voiceStillPlaying ? 0 : 450);
+    };
+
+    pollTimer = setTimeout(waitThenGuess, 2800);
+    return () => {
+      cancelled = true;
+      if (pollTimer) clearTimeout(pollTimer);
+    };
   }, [state.phase, state.round, state.tossId, mantriSeat, chorSeat, sipahiSeat]);
 
   const nextRound = () => {
@@ -361,6 +397,7 @@ export default function Parchi4({
   const resetMatch = (roundsCount = state.totalRounds) => {
     stopSpeaking();
     lastSpokenRoundRef.current = { guess: 0, result: 0 };
+    guessSpeechDoneRef.current = 0;
     setLocalPeekSeat(null);
     commitUpdate(createInitialParchi4State(safePlayers, roundsCount));
   };
