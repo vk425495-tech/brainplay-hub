@@ -5,39 +5,23 @@ import { getApiBaseUrl } from '../config/app';
 
 const AVATARS = ['😀', '😎', '🤩', '🥳', '😄', '🚀', '⭐', '🎯'];
 
+const TWO_PLAYER_ONLY = new Set(['chess', 'tictactoe', 'connect4', 'rps']);
+
 const GAMES = [
-  {
-    id: 'ludo',
-    title: 'Ludo',
-    hindi: 'क्लासिक लूडो',
-    emoji: '🎲',
-    cls: 'lk-ludo',
-    badge: '2–4P',
-  },
-  {
-    id: 'parchi4',
-    title: '4 Parchi',
-    hindi: 'राजा मंत्री',
-    emoji: '👑',
-    cls: 'lk-parchi',
-    badge: 'Hindi Voice',
-  },
-  {
-    id: 'saapsidi',
-    title: 'Saap Sidi',
-    hindi: 'साँप-सीढ़ी',
-    emoji: '🐍',
-    cls: 'lk-snl',
-    badge: 'New Map',
-  },
-  {
-    id: 'chess',
-    title: 'Chess',
-    hindi: 'शतरंज',
-    emoji: '♟️',
-    cls: 'lk-chess',
-    badge: '2P • Hints',
-  },
+  { id: 'ludo', title: 'Ludo', hindi: 'क्लासिक लूडो', emoji: '🎲', cls: 'lk-ludo', badge: '2–4P' },
+  { id: 'parchi4', title: '4 Parchi', hindi: 'राजा मंत्री', emoji: '👑', cls: 'lk-parchi', badge: 'Hindi Voice' },
+  { id: 'saapsidi', title: 'Saap Sidi', hindi: 'साँप-सीढ़ी', emoji: '🐍', cls: 'lk-snl', badge: 'New Map' },
+  { id: 'chess', title: 'Chess', hindi: 'शतरंज', emoji: '♟️', cls: 'lk-chess', badge: '2P • Hints' },
+  { id: 'carrom', title: 'Carrom', hindi: 'कैरम बोर्ड', emoji: '🎯', cls: 'lk-carrom', badge: '2–4P • New' },
+  { id: 'uno', title: 'Mini Uno', hindi: 'कलर कार्ड्स', emoji: '🃏', cls: 'lk-uno', badge: '2–4P • Hot' },
+  { id: 'business', title: 'Business', hindi: 'इंडियन सिटीज', emoji: '🏙️', cls: 'lk-biz', badge: '2–4P • New' },
+  { id: 'bingo', title: 'Bingo', hindi: '5×5 नंबर बिंगो', emoji: '🔢', cls: 'lk-bingo', badge: '2–4P' },
+  { id: 'tictactoe', title: 'Zero-Kanta', hindi: '3×3 & 5×5', emoji: '❌', cls: 'lk-ttt', badge: '2P • Fast' },
+  { id: 'dotsboxes', title: 'Dots & Boxes', hindi: 'लाइन डिब्बा', emoji: '⬜', cls: 'lk-db', badge: '2–4P' },
+  { id: 'atlas', title: 'Atlas Words', hindi: 'वर्ड चेन', emoji: '🔤', cls: 'lk-atlas', badge: '2–4P • Study' },
+  { id: 'connect4', title: 'Connect 4', hindi: '4-in-a-Row', emoji: '🔵', cls: 'lk-c4', badge: '2P' },
+  { id: 'memory', title: 'Memory Match', hindi: 'जोड़ी ढूंढो', emoji: '🧩', cls: 'lk-mem', badge: '2–4P • Kids' },
+  { id: 'rps', title: 'Stone Paper', hindi: 'Best of 5', emoji: '✊', cls: 'lk-rps', badge: '2P • Fast' },
 ];
 
 export default function HomeLobby({
@@ -67,10 +51,10 @@ export default function HomeLobby({
 
   const openGameModal = (game) => {
     setSelectedGame(game);
-    setPlayerCount(game.id === 'chess' ? 2 : 4);
+    setPlayerCount(TWO_PLAYER_ONLY.has(game.id) ? 2 : 4);
   };
 
-  const effectiveCount = selectedGame?.id === 'chess' ? 2 : playerCount;
+  const effectiveCount = selectedGame && TWO_PLAYER_ONLY.has(selectedGame.id) ? 2 : playerCount;
 
   return (
     <div className="lk-home">
@@ -196,7 +180,7 @@ export default function HomeLobby({
             <h2 className="lk-modal-title">{selectedGame.title}</h2>
             <div className="lk-modal-sub">{selectedGame.hindi}</div>
 
-            {selectedGame.id !== 'chess' && (
+            {!TWO_PLAYER_ONLY.has(selectedGame.id) && (
               <div className="lk-count-row">
                 {[2, 3, 4].map((cnt) => (
                   <button

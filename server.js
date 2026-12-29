@@ -60,8 +60,16 @@ function generateCode() {
   return rooms.has(code) ? generateCode() : code;
 }
 
+const ALL_GAMES = [
+  'ludo', 'chess', 'parchi4', 'saapsidi',
+  'carrom', 'tictactoe', 'uno', 'business',
+  'atlas', 'bingo', 'dotsboxes', 'memory',
+  'connect4', 'rps',
+];
+const TWO_PLAYER_ONLY = new Set(['chess', 'tictactoe', 'connect4', 'rps']);
+
 function maxPlayersForGame(game, requested = null) {
-  if (game === 'chess') return 2;
+  if (TWO_PLAYER_ONLY.has(game)) return 2;
   const n = Number(requested);
   if (Number.isFinite(n)) return Math.max(2, Math.min(4, Math.floor(n)));
   return 4;
@@ -143,7 +151,7 @@ wss.on('connection', (ws) => {
     if (msg.type === 'create_room') {
       const code = generateCode();
       const playerId = String(msg.playerId || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-      const game = ['ludo', 'chess', 'parchi4', 'saapsidi'].includes(msg.game) ? msg.game : 'ludo';
+      const game = ALL_GAMES.includes(msg.game) ? msg.game : 'ludo';
       const maxPlayers = maxPlayersForGame(game, msg.settings?.maxPlayers);
       const room = {
         code,
@@ -232,7 +240,7 @@ wss.on('connection', (ws) => {
       const info = clients.get(ws);
       const room = info ? rooms.get(info.roomCode) : null;
       if (!room || room.hostId !== info.playerId || room.status !== 'waiting') return;
-      if (room.game !== 'ludo' && room.game !== 'saapsidi' && room.game !== 'parchi4') return;
+      if (TWO_PLAYER_ONLY.has(room.game)) return;
       const nextMax = maxPlayersForGame(room.game, msg.maxPlayers);
       if (nextMax < room.players.length) return;
       room.settings.maxPlayers = nextMax;
@@ -381,10 +389,24 @@ function handleLeave(ws) {
   if (!room) return;
   room.sockets.delete(ws);
   const player = room.players.find((p) => p.id === info.playerId);
+  const wasConnected = Boolean(player?.connected);
   if (player) {
     player.connected = false;
   }
   room.updatedAt = Date.now();
+  if (wasConnected && room.status === 'playing' && player && !player.isBot) {
+    const remainingHumans = room.players.filter((p) => !p.isBot && p.connected);
+    room.status = 'ended';
+    broadcastRoom(room, {
+      type: 'player_left',
+      leftPlayerId: player.id,
+      leftPlayerName: player.name,
+      remainingHumans: remainingHumans.length,
+      room: publicRoomView(room),
+    });
+    persistRoom(room);
+    return;
+  }
   broadcastRoom(room);
 }
 

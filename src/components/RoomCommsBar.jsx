@@ -14,7 +14,8 @@ const ICE_CONFIG = {
   iceCandidatePoolSize: 4,
 };
 
-const QUICK_CHATS = ['😂', '👏', '🔥', '😲', '🎉 GG!', '🎲 Roll 6!', '⚡ Jaldi!', '🙏 Nice!'];
+const VOICE_PROMPT_TEXT = '🎤 Turn on Voice Chat!';
+const QUICK_CHATS = [VOICE_PROMPT_TEXT, '😂', '👏', '🔥', '😲', '🎉 GG!', '🎲 Roll 6!', '⚡ Jaldi!', '🙏 Nice!'];
 
 export default function RoomCommsBar({ room, youId }) {
   const [micOn, setMicOn] = useState(false);
@@ -269,6 +270,12 @@ export default function RoomCommsBar({ room, youId }) {
     const pc = ensurePeer(peerId);
     const meta = getMeta(peerId);
     try {
+      const tr = pc.getTransceivers?.().find(
+        (t) => t.receiver?.track?.kind === 'audio' || t.sender?.track?.kind === 'audio'
+      );
+      if (tr && tr.direction !== 'sendrecv') {
+        try { tr.direction = 'sendrecv'; } catch {}
+      }
       if (pc.signalingState !== 'stable') return;
       meta.makingOffer = true;
       const offer = await pc.createOffer({ offerToReceiveAudio: true, iceRestart });
@@ -374,7 +381,8 @@ export default function RoomCommsBar({ room, youId }) {
             setUnread((u) => u + 1);
             setToastMsg(msg.message);
             if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-            toastTimerRef.current = setTimeout(() => setToastMsg(null), 3200);
+            const isVP = String(msg.message.text || '').toLowerCase().includes('turn on voice');
+            toastTimerRef.current = setTimeout(() => setToastMsg(null), isVP ? 7000 : 3200);
           }
         }
       }
@@ -576,15 +584,29 @@ export default function RoomCommsBar({ room, youId }) {
 
       {/* Live toast when friend chats while drawer closed */}
       {toastMsg && !chatOpen && (
-        <button
-          type="button"
-          className="comms-toast"
-          onClick={() => setChatOpen(true)}
-        >
-          <span>{toastMsg.avatar}</span>
-          <strong>{toastMsg.name}:</strong>
-          <span>{toastMsg.text}</span>
-        </button>
+        <div className={`comms-toast ${String(toastMsg.text || '').toLowerCase().includes('turn on voice') ? 'voice-prompt' : ''}`}>
+          <button
+            type="button"
+            style={{ background: 'none', border: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', padding: 0, font: 'inherit' }}
+            onClick={() => setChatOpen(true)}
+          >
+            <span>{toastMsg.avatar}</span>
+            <strong>{toastMsg.name}:</strong>
+            <span>{toastMsg.text}</span>
+          </button>
+          {String(toastMsg.text || '').toLowerCase().includes('turn on voice') && !micOn && (
+            <button
+              type="button"
+              className="comms-prompt-mic-btn"
+              onClick={() => {
+                setToastMsg(null);
+                toggleMic();
+              }}
+            >
+              <Mic size={13} /> Turn ON
+            </button>
+          )}
+        </div>
       )}
 
       {/* Voice error / retry hint */}
@@ -613,18 +635,31 @@ export default function RoomCommsBar({ room, youId }) {
           <div className="comms-messages">
             {messages.length === 0 ? (
               <div className="comms-empty">
-                Quick emoji ya message bhejo! Sirf is room ke dost dekhenge.
+                Quick emoji ya <strong>“Turn on Voice Chat!”</strong> bhejo! Sirf is room ke dost dekhenge.
               </div>
             ) : (
-              messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`comms-msg ${m.from === youId ? 'mine' : ''}`}
-                >
-                  <span className="comms-msg-author">{m.avatar} {m.from === youId ? 'You' : m.name}</span>
-                  <span className="comms-msg-text">{m.text}</span>
-                </div>
-              ))
+              messages.map((m) => {
+                const isVoicePrompt = String(m.text || '').toLowerCase().includes('turn on voice');
+                return (
+                  <div
+                    key={m.id}
+                    className={`comms-msg ${m.from === youId ? 'mine' : ''} ${isVoicePrompt ? 'voice-prompt' : ''}`}
+                  >
+                    <span className="comms-msg-author">{m.avatar} {m.from === youId ? 'You' : m.name}</span>
+                    <span className="comms-msg-text">{m.text}</span>
+                    {isVoicePrompt && m.from !== youId && !micOn && (
+                      <button
+                        type="button"
+                        className="comms-prompt-mic-btn"
+                        style={{ marginTop: 4 }}
+                        onClick={toggleMic}
+                      >
+                        <Mic size={12} /> Turn ON Voice Chat
+                      </button>
+                    )}
+                  </div>
+                );
+              })
             )}
             <div ref={chatEndRef} />
           </div>
@@ -634,7 +669,7 @@ export default function RoomCommsBar({ room, youId }) {
               <button
                 key={q}
                 type="button"
-                className="comms-quick-chip"
+                className={`comms-quick-chip ${q === VOICE_PROMPT_TEXT ? 'voice-chip' : ''}`}
                 onClick={() => sendMessage(q)}
               >
                 {q}

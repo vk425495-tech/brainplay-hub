@@ -7,15 +7,26 @@ const GAME_TITLES = {
   chess: { name: 'Kids Chess', emoji: '♟️' },
   parchi4: { name: '4 Parchi (Raja–Mantri)', emoji: '👑' },
   saapsidi: { name: 'Saap Sidi (साँप-सीढ़ी)', emoji: '🐍' },
+  carrom: { name: 'Carrom Board', emoji: '🎯' },
+  tictactoe: { name: 'Zero-Kanta (Tic-Tac-Toe)', emoji: '❌' },
+  uno: { name: 'Mini Uno Cards', emoji: '🃏' },
+  business: { name: 'Mini Business (India)', emoji: '🏙️' },
+  atlas: { name: 'Atlas Word Chain', emoji: '🔤' },
+  bingo: { name: 'Number Bingo', emoji: '🔢' },
+  dotsboxes: { name: 'Dots & Boxes', emoji: '⬜' },
+  memory: { name: 'Memory Match', emoji: '🧩' },
+  connect4: { name: 'Connect 4', emoji: '🔵' },
+  rps: { name: 'Rock Paper Scissors', emoji: '✊' },
 };
+const TWO_PLAYER_ONLY = new Set(['chess', 'tictactoe', 'connect4', 'rps']);
 
 export default function RoomLobby({ room, youId, onAddBot, onSetMaxPlayers, onStart, onLeave }) {
   const [copied, setCopied] = useState(false);
   if (!room) return null;
 
   const isHost = room.hostId === youId;
-  const supportsPicker = room.game === 'ludo' || room.game === 'saapsidi' || room.game === 'parchi4';
-  const maxPlayers = room.settings?.maxPlayers || (room.game === 'chess' ? 2 : 4);
+  const supportsPicker = !TWO_PLAYER_ONLY.has(room.game);
+  const maxPlayers = room.settings?.maxPlayers || (TWO_PLAYER_ONLY.has(room.game) ? 2 : 4);
   const meta = GAME_TITLES[room.game] || GAME_TITLES.ludo;
   const shareLink = `${getShareOrigin()}/?room=${room.code}`;
 

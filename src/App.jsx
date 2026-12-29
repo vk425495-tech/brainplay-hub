@@ -1,16 +1,30 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import HomeLobby from './components/HomeLobby';
 import RoomLobby from './components/RoomLobby';
 import RoomCommsBar from './components/RoomCommsBar';
 import LegalPage from './components/LegalPage';
+import WinnerOverlay from './components/WinnerOverlay';
 import StudyLudo, { createInitialLudoState } from './games/StudyLudo';
 import KidsChess, { createInitialChessState } from './games/KidsChess';
 import Parchi4, { createInitialParchi4State } from './games/Parchi4';
 import SaapSidi, { createInitialSaapSidiState } from './games/SaapSidi';
+import TicTacToe, { createInitialTicTacToeState } from './games/TicTacToe';
+import Connect4, { createInitialConnect4State } from './games/Connect4';
+import RPS, { createInitialRPSState } from './games/RPS';
+import MemoryMatch, { createInitialMemoryState } from './games/MemoryMatch';
+import DotsBoxes, { createInitialDotsBoxesState } from './games/DotsBoxes';
+import Bingo, { createInitialBingoState } from './games/Bingo';
+import AtlasWord, { createInitialAtlasState } from './games/AtlasWord';
+import UnoCards, { createInitialUnoState } from './games/UnoCards';
+import Carrom, { createInitialCarromState } from './games/Carrom';
+import MiniBusiness, { createInitialBusinessState } from './games/MiniBusiness';
 import { mp } from './utils/multiplayer';
 import { initAdMob, showInterstitialAfterGame } from './utils/admob';
 import { isMuted, toggleMute, sfx } from './utils/sound';
+import { computeForfeitStandings } from './utils/standings';
+
+const TWO_PLAYER_ONLY = new Set(['chess', 'tictactoe', 'connect4', 'rps']);
 
 const SEAT_COLORS = ['#FF4D6D', '#10B981', '#F59E0B', '#2563EB'];
 const BOT_NAMES = ['Chintu Bot', 'Gudiya Bot', 'Bunty Bot', 'Pari Bot'];
@@ -28,7 +42,7 @@ function getOrCreatePlayerId() {
 }
 
 function buildLocalPlayers(game, mode, profile, playerCount = 4) {
-  const clamped = game === 'chess' ? 2 : Math.max(2, Math.min(4, Number(playerCount) || 4));
+  const clamped = TWO_PLAYER_ONLY.has(game) ? 2 : Math.max(2, Math.min(4, Number(playerCount) || 4));
   const totalSeats = game === 'parchi4' ? 4 : clamped;
   const humanCount = mode === 'bot' ? 1 : clamped;
   const hostName = (profile.name || '').trim() || 'Aarav';
@@ -81,6 +95,9 @@ export default function App() {
   const [room, setRoom] = useState(null);
   const [remoteState, setRemoteState] = useState(null);
   const [joinError, setJoinError] = useState('');
+  const [forfeitResult, setForfeitResult] = useState(null);
+  const remoteStateRef = useRef(null);
+  remoteStateRef.current = remoteState;
 
   useEffect(() => {
     const onPop = () => {
@@ -104,6 +121,7 @@ export default function App() {
       mp.leaveRoom();
       setRoom(null);
     }
+    setForfeitResult(null);
     setLegalPage(pageId);
     setView('legal');
     window.history.pushState({}, '', `/${pageId}`);
@@ -115,6 +133,7 @@ export default function App() {
     const unsub = mp.subscribe((msg) => {
       if (msg.type === 'room_joined' && msg.room) {
         setJoinError('');
+        setForfeitResult(null);
         setRoom(msg.room);
         setRemoteState(msg.room.gameState || null);
         if (msg.room.status === 'playing') {
@@ -140,6 +159,31 @@ export default function App() {
           });
           setView('game');
         }
+      } else if (msg.type === 'player_left' && msg.room) {
+        // Exit the active multiplayer match & award win to highest score / lives remaining!
+        const latestState = msg.room.gameState || remoteStateRef.current;
+        const { winner, standings } = computeForfeitStandings(
+          msg.room.game,
+          msg.room.players,
+          latestState
+        );
+        sfx.win();
+        setRoom(msg.room);
+        setForfeitResult({
+          leftName: msg.leftPlayerName || 'Opponent',
+          winner,
+          standings,
+          game: msg.room.game,
+        });
+        showInterstitialAfterGame();
+        if (winner && !winner.isBot) {
+          mp.saveScore({
+            name: winner.name,
+            avatar: winner.avatar,
+            score: winner.score || 100,
+            game: msg.room.game,
+          });
+        }
       } else if (msg.type === 'error') {
         setJoinError(msg.message || 'Could not connect to room');
       }
@@ -157,6 +201,7 @@ export default function App() {
     const players = buildLocalPlayers(game, mode, profile, playerCount);
     setRoom(null);
     setRemoteState(null);
+    setForfeitResult(null);
     setSession({ game, mode, players });
     setView('game');
   };
@@ -164,10 +209,10 @@ export default function App() {
   const handleCreateOnline = async (game, playerCount = 4) => {
     sfx.tap();
     setJoinError('');
-    const maxPlayers =
-      game === 'chess'
-        ? 2
-        : Math.max(2, Math.min(4, Number(playerCount) || 4));
+    setForfeitResult(null);
+    const maxPlayers = TWO_PLAYER_ONLY.has(game)
+      ? 2
+      : Math.max(2, Math.min(4, Number(playerCount) || 4));
     try {
       await mp.createRoom({
         game,
@@ -184,6 +229,7 @@ export default function App() {
   const handleJoinOnline = async (code) => {
     sfx.tap();
     setJoinError('');
+    setForfeitResult(null);
     try {
       await mp.joinRoom({
         roomCode: code,
@@ -202,6 +248,7 @@ export default function App() {
       mp.leaveRoom();
       setRoom(null);
     }
+    setForfeitResult(null);
     setRemoteState(null);
     setSession(null);
     setLegalPage(null);
@@ -242,16 +289,41 @@ export default function App() {
     };
 
     switch (session.game) {
-      case 'ludo':
-        return <StudyLudo {...commonProps} />;
-      case 'chess':
-        return <KidsChess {...commonProps} />;
-      case 'parchi4':
-        return <Parchi4 {...commonProps} />;
-      case 'saapsidi':
-        return <SaapSidi {...commonProps} />;
-      default:
-        return null;
+      case 'ludo': return <StudyLudo {...commonProps} />;
+      case 'chess': return <KidsChess {...commonProps} />;
+      case 'parchi4': return <Parchi4 {...commonProps} />;
+      case 'saapsidi': return <SaapSidi {...commonProps} />;
+      case 'carrom': return <Carrom {...commonProps} />;
+      case 'tictactoe': return <TicTacToe {...commonProps} />;
+      case 'uno': return <UnoCards {...commonProps} />;
+      case 'business': return <MiniBusiness {...commonProps} />;
+      case 'atlas': return <AtlasWord {...commonProps} />;
+      case 'bingo': return <Bingo {...commonProps} />;
+      case 'dotsboxes': return <DotsBoxes {...commonProps} />;
+      case 'memory': return <MemoryMatch {...commonProps} />;
+      case 'connect4': return <Connect4 {...commonProps} />;
+      case 'rps': return <RPS {...commonProps} />;
+      default: return null;
+    }
+  };
+
+  const createInitialStateForGame = (game, players) => {
+    switch (game) {
+      case 'ludo': return createInitialLudoState(players);
+      case 'chess': return createInitialChessState(players);
+      case 'parchi4': return createInitialParchi4State(players);
+      case 'saapsidi': return createInitialSaapSidiState(players);
+      case 'carrom': return createInitialCarromState(players);
+      case 'tictactoe': return createInitialTicTacToeState(players);
+      case 'uno': return createInitialUnoState(players);
+      case 'business': return createInitialBusinessState(players);
+      case 'atlas': return createInitialAtlasState(players);
+      case 'bingo': return createInitialBingoState(players);
+      case 'dotsboxes': return createInitialDotsBoxesState(players);
+      case 'memory': return createInitialMemoryState(players);
+      case 'connect4': return createInitialConnect4State(players);
+      case 'rps': return createInitialRPSState(players);
+      default: return createInitialLudoState(players);
     }
   };
 
@@ -284,7 +356,7 @@ export default function App() {
             onAddBot={() => mp.addBot()}
             onSetMaxPlayers={(cnt) => mp.setMaxPlayers(cnt)}
             onStart={() => {
-              const targetCount = room.game === 'chess' ? 2 : 4;
+              const targetCount = TWO_PLAYER_ONLY.has(room.game) ? 2 : 4;
               const paddedPlayers = [...room.players];
               if (room.game === 'parchi4') {
                 while (paddedPlayers.length < targetCount) {
@@ -300,21 +372,13 @@ export default function App() {
                   });
                 }
               }
-              const initial =
-                room.game === 'ludo'
-                  ? createInitialLudoState(paddedPlayers)
-                  : room.game === 'chess'
-                    ? createInitialChessState(paddedPlayers)
-                    : room.game === 'saapsidi'
-                      ? createInitialSaapSidiState(paddedPlayers)
-                      : createInitialParchi4State(paddedPlayers);
-              mp.startGame(initial);
+              mp.startGame(createInitialStateForGame(room.game, paddedPlayers));
             }}
             onLeave={handleExitToHome}
           />
         )}
 
-        {view === 'game' && renderGame()}
+        {view === 'game' && !forfeitResult && renderGame()}
 
         {view === 'legal' && (
           <LegalPage
@@ -324,6 +388,16 @@ export default function App() {
           />
         )}
       </main>
+
+      {forfeitResult && (
+        <WinnerOverlay
+          title={`${forfeitResult.winner?.name || 'Winner'} Wins!`}
+          subtitle={`${forfeitResult.leftName} ne game chhod diya — zyada points / lives ke base par win!`}
+          standings={forfeitResult.standings || []}
+          onPlayAgain={handleExitToHome}
+          onHome={handleExitToHome}
+        />
+      )}
 
       <footer className="footer-note">
         <div className="footer-links">
@@ -341,11 +415,11 @@ export default function App() {
           </button>
         </div>
         <span>
-          BrainPlay Hub — Classic Ludo, Kids Chess, 4 Parchi &amp; Saap Sidi
+          BrainPlay Hub — 14 Free Multiplayer Games with Voice Chat
         </span>
       </footer>
 
-      {room && (view === 'lobby' || (view === 'game' && session?.mode === 'online')) && (
+      {room && !forfeitResult && (view === 'lobby' || (view === 'game' && session?.mode === 'online')) && (
         <>
           <div style={{ height: 68 }} />
           <RoomCommsBar room={room} youId={playerId} />
